@@ -2,8 +2,16 @@ import { Pool } from 'pg';
 
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
-  ssl: process.env.NODE_ENV === 'production' ? { rejectUnauthorized: false } : false,
+  ssl: { rejectUnauthorized: false },
 });
+
+(pool as Pool & { execute?: (sql: string, params?: unknown[]) => Promise<[unknown[]]> }).execute = async (
+  sql: string,
+  params: unknown[] = [],
+) => {
+  const result = await pool.query(sql, params);
+  return [result.rows] as [unknown[]];
+};
 
 const db = {
   execute: async (sql: string, params: unknown[] = []) => {
@@ -13,3 +21,4 @@ const db = {
 };
 
 export default db;
+export { pool };
